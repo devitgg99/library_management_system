@@ -148,12 +148,7 @@ include_once 'includes/header.php';
                     <p class="book-author">by <?php echo htmlspecialchars($book['author']); ?></p>
                     
                     <div class="book-meta">
-                        <span class="book-quantity">
-                            <span class="qty-pill <?php echo $book['quantity'] <= 0 ? 'out-of-stock' : ''; ?>">
-                                <?php echo $book['quantity'] > 0 ? $book['quantity'] . ' available' : 'Out of stock'; ?>
-                            </span>
-                        </span>
-                        <span class="book-year"><?php echo htmlspecialchars($book['published_year']); ?></span>
+                        <span class="book-year">Published: <?php echo htmlspecialchars($book['published_year']); ?></span>
                     </div>
                 </div>
                 <div class="book-actions">
@@ -199,10 +194,6 @@ include_once 'includes/header.php';
                     <div>
                         <span style="font-size: 0.8rem; color: var(--text-secondary); display: block;">Published Year</span>
                         <strong id="modalYear" style="font-size: 1rem;">2021</strong>
-                    </div>
-                    <div>
-                        <span style="font-size: 0.8rem; color: var(--text-secondary); display: block;">Stock Status</span>
-                        <span id="modalStockBadge" class="qty-pill">10 available</span>
                     </div>
                 </div>
                 
@@ -254,15 +245,7 @@ function openBookModal(bookId) {
             document.getElementById('modalDescription').textContent = data.description || 'No description provided for this book.';
             document.getElementById('modalYear').textContent = data.published_year;
             
-            const stockBadge = document.getElementById('modalStockBadge');
-            if (data.quantity > 0) {
-                stockBadge.textContent = `${data.quantity} available`;
-                stockBadge.className = 'qty-pill';
-            } else {
-                stockBadge.textContent = 'Out of Stock';
-                stockBadge.className = 'qty-pill out-of-stock';
-            }
-            
+
             document.getElementById('modalFloor').textContent = data.floor || 'N/A';
             document.getElementById('modalSection').textContent = data.section || 'N/A';
             document.getElementById('modalShelf').textContent = data.shelf_number || 'N/A';

@@ -18,11 +18,11 @@ $path_prefix = $is_admin_dir ? '../' : '';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Athena - Modern Library Management System</title>
+    <title>Library Management System LMS</title>
     <!-- Favicon / Emoji Icon -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📚</text></svg>">
     <!-- Main Style -->
-    <link rel="stylesheet" href="<?php echo $path_prefix; ?>assets/css/style.css">
+    <link rel="stylesheet" href="<?php echo $path_prefix; ?>assets/css/style.css?v=2.0">
     <!-- Font Awesome (for icons) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -30,7 +30,7 @@ $path_prefix = $is_admin_dir ? '../' : '';
     <header>
         <nav class="navbar">
             <a href="<?php echo $path_prefix; ?>index.php" class="nav-logo">
-                <i class="fa-solid fa-book-open"></i> Athena
+                <i class="fa-solid fa-book-open"></i> LMS
             </a>
             
             <ul class="nav-links">
@@ -40,6 +40,7 @@ $path_prefix = $is_admin_dir ? '../' : '';
                 <?php if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'Admin'): ?>
                     <li><a href="<?php echo $path_prefix; ?>admin/dashboard.php" class="nav-link <?php echo is_active('dashboard.php') || is_active('add-book.php') || is_active('edit-book.php') ? 'active' : ''; ?>">Manage Books</a></li>
                     <li><a href="<?php echo $path_prefix; ?>admin/categories.php" class="nav-link <?php echo is_active('categories.php'); ?>">Categories</a></li>
+                    <li><a href="<?php echo $path_prefix; ?>admin/locations.php" class="nav-link <?php echo is_active('locations.php'); ?>">Locations</a></li>
                 <?php endif; ?>
             </ul>
 

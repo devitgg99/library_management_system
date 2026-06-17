@@ -14,12 +14,12 @@ try {
 ?>
 
 <!-- Hero Section -->
-<section class="hero">
+<section class="hero" style="display: flex; flex-direction: column; align-items: center; text-align: center; justify-content: center; max-width: 900px; margin: 0 auto 5rem auto; padding: 4rem 1rem;">
     <div class="hero-text">
-        <h1>Welcome to <br><span>Athena Library</span></h1>
-        <p>Discover a world of knowledge, structured and easily accessible. Browse through hundreds of collections, locate books with precise coordinate mapping, and manage inventories with our high-performance library system.</p>
+        <h1 style="font-size: 3.5rem; font-weight: 800; line-height: 1.15; margin-bottom: 1.5rem;">Welcome to <br><span>Library Management System LMS</span></h1>
+        <p style="font-size: 1.15rem; line-height: 1.6; color: var(--text-secondary); margin-bottom: 2rem; max-width: 750px; margin-left: auto; margin-right: auto;">Discover a world of knowledge, structured and easily accessible. Browse through hundreds of collections, locate books with precise coordinate mapping, and manage inventories with our high-performance library system.</p>
         
-        <div class="hero-cta">
+        <div class="hero-cta" style="justify-content: center;">
             <a href="books.php" class="btn btn-primary"><i class="fa-solid fa-compass"></i> Explore Catalog</a>
             <?php if (!isset($_SESSION['user_id'])): ?>
                 <a href="register.php" class="btn btn-secondary"><i class="fa-solid fa-user-plus"></i> Join the Library</a>
@@ -27,50 +27,6 @@ try {
                 <a href="admin/dashboard.php" class="btn btn-accent"><i class="fa-solid fa-gauge"></i> Admin Panel</a>
             <?php endif; ?>
         </div>
-    </div>
-    
-    <div class="hero-visual">
-        <div class="glass-box">
-            <h3 style="font-size: 1.5rem; margin-bottom: 1rem; font-weight: 700; color: var(--primary);">Quick Info 📊</h3>
-            <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.95rem;">Athena coordinates book logistics, storage configurations, and role assignments in real-time.</p>
-            
-            <div style="display: flex; flex-direction: column; gap: 1rem;">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
-                    <span>Database Status</span>
-                    <span style="color: var(--success); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> Connected</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
-                    <span>AWS S3 Support</span>
-                    <span style="color: var(--primary); font-weight: 600;"><i class="fa-brands fa-aws"></i> Integrated</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <span>Default Admin Account</span>
-                    <span style="font-size: 0.85rem; color: var(--text-secondary);">admin@library.com</span>
-                </div>
-            </div>
-        </div>
-        <div class="glass-box-decoration"></div>
-    </div>
-</section>
-
-<!-- Features Grid -->
-<section class="features-grid">
-    <div class="feature-card">
-        <span class="feature-icon">🔍</span>
-        <h3>Smart Search & Filtering</h3>
-        <p>Filter catalog items by specific categories, authors, keywords, and published years instantly.</p>
-    </div>
-    
-    <div class="feature-card">
-        <span class="feature-icon">📍</span>
-        <h3>Precise Book Mapping</h3>
-        <p>Every book is mapped to a specific coordinate: floor, section, shelf number, and row number.</p>
-    </div>
-    
-    <div class="feature-card">
-        <span class="feature-icon">☁️</span>
-        <h3>Cloud Image Storage</h3>
-        <p>Supports uploading cover images to AWS S3 bucket with a local file storage fallback mechanism.</p>
     </div>
 </section>
 
@@ -108,12 +64,7 @@ try {
                         <p class="book-author">by <?php echo htmlspecialchars($book['author']); ?></p>
                         
                         <div class="book-meta">
-                            <span class="book-quantity">
-                                <span class="qty-pill <?php echo $book['quantity'] <= 0 ? 'out-of-stock' : ''; ?>">
-                                    <?php echo $book['quantity'] > 0 ? $book['quantity'] . ' available' : 'Out of stock'; ?>
-                                </span>
-                            </span>
-                            <span class="book-year"><?php echo htmlspecialchars($book['published_year']); ?></span>
+                            <span class="book-year">Published: <?php echo htmlspecialchars($book['published_year']); ?></span>
                         </div>
                     </div>
                     <div class="book-actions">

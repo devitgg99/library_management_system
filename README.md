@@ -8,8 +8,8 @@ Athena is a high-performance, aesthetically stunning Library Management System b
 
 * **Beautiful Glassmorphic Design**: Curated dark palette with indigo and magenta glowing gradients, micro-animations, and responsive layouts.
 * **4-Table Coordinate System**: Maps books to physical shelf locations (Floor, Section, Shelf Number, Row Number).
-* **Double-Storage Strategy**: Supports AWS S3 uploading for images using a pure-PHP client (V4 signature-signed PUT request). Falls back to local storage automatically if S3 keys are not provided.
-* **Secure Auth Workflow**: User signup and sign-in with robust `password_hash()` (bcrypt) validation.
+* **Local Server Storage**: Cover images are uploaded directly to the local `uploads/` directory on the web server.
+* **Secure Auth Workflow**: User signup and sign-in with robust security validation.
 * **Role-Based Permissions**: 
   * **User & Guests**: Read-only access to browse, search by keyword/year, filter by category, and quick preview coordinates inside a detailed pop-up modal.
   * **Admin**: full CRUD actions (Add, Edit, Delete Books, Categories, and Coordinates).
@@ -23,7 +23,7 @@ library_management_system/
 │
 ├── config/
 │   ├── db.php             # Database connection, automatic DB creation & seeding
-│   └── s3.php             # AWS S3 uploader class & upload helper wrapper
+│   └── upload.php         # Local image uploader configuration helper
 │
 ├── assets/
 │   └── css/
@@ -38,7 +38,8 @@ library_management_system/
 │   ├── add-book.php       # Add book + coordinate form
 │   ├── edit-book.php      # Edit book + coordinate form
 │   ├── delete-book.php    # Delete book action
-│   └── categories.php     # Category CRUD manager
+│   ├── categories.php     # Category CRUD manager
+│   └── locations.php      # Location coordinate CRUD manager
 │
 ├── uploads/               # Local images storage directory (auto-created)
 ├── index.php              # Public landing page
@@ -80,19 +81,12 @@ If you prefer to load it manually, import [schema.sql](file:///Applications/XAMP
 
 ---
 
-## ☁️ AWS S3 Upload Setup
+## 📂 Local Image Upload Setup
 
-To configure cloud storage for book cover images, open [config/s3.php](file:///Applications/XAMPP/xamppfiles/htdocs/library_management_system/config/s3.php) and enter your AWS S3 details:
-
-```php
-define('S3_KEY', 'YOUR_AWS_ACCESS_KEY_ID');
-define('S3_SECRET', 'YOUR_AWS_SECRET_ACCESS_KEY');
-define('S3_REGION', 'your-s3-region'); // e.g. 'us-east-1'
-define('S3_BUCKET', 'your-bucket-name');
-```
+Athena uploads cover images directly to the `/uploads/` folder in the project root.
 
 > [!NOTE]
-> If any of these constants are left blank, Athena will automatically fall back to local storage inside the `uploads/` directory, saving a relative link in the database. When you plug in valid credentials, S3 uploads will begin working instantly.
+> Ensure the `/uploads/` folder is write-accessible by Apache/XAMPP. The application will attempt to create this folder automatically if it is missing during the first upload.
 
 ---
 
@@ -102,3 +96,240 @@ define('S3_BUCKET', 'your-bucket-name');
 2. Place the project folder inside `/Applications/XAMPP/xamppfiles/htdocs/library_management_system`.
 3. Open your browser and navigate to:
    [http://localhost/library_management_system/index.php](http://localhost/library_management_system/index.php)
+
+---
+
+## 🔄 Project Workflow Diagram
+
+### System Flowchart (ASCII)
+```text
+                     [  Start  ]
+                          │
+                          ▼
+                /───────────────────\
+               <  Have an account?   >─────── No ───────┐
+                \───────────────────/                   │
+                          │                             ▼
+                         Yes                       [  Sign Up  ] ◄─────┐
+                          │                             │              │
+                          │                             ▼              │
+                          │                   /───────────────────\    │
+                          │                  < Is sign up success? >── No ┘
+                          │                   \───────────────────/
+                          │                             │
+                          │                            Yes
+                          │                             │
+                          └─────────────┬───────────────┘
+                                        │
+                                        ▼
+                                    [  Login  ] ◄──────────────────────┐
+                                        │                              │
+                                        ▼                              │
+                            [ Input email, password ]                  │
+                                        │                              │
+                                        ▼                              │
+                              /───────────────────\                    │
+                             < Login successful?   >───────── No ──────┘
+                              \───────────────────/
+                                         │
+                                         Yes
+                                         │
+                                         ▼
+                               /───────────────────\
+                              <   Check User Role   >
+                               \───────────────────/
+                                /                 \
+                           Admin (role=1)      User (role=2)
+                              /                     \
+                             ▼                       ▼
+                    [ Admin Dashboard ]      [ Library Catalog ]
+                   (admin/dashboard.php)         (books.php)
+```
+
+---
+
+## 🔍 Catalog & Book Preview Flow
+
+### 1. Step-by-Step Flow Logic
+- **Start**: User or Guest visits the Library Catalog (`books.php`).
+- **Filter Check**: User applies a search keyword, selects a category, or sorts the books.
+- **Filter Processing**: The script dynamically filters the catalog display according to chosen criteria.
+- **Display**: The browser displays the list of matching books in a styled grid.
+- **Preview Modal**:
+  - The user clicks **Quick Preview**.
+  - Javascript triggers an AJAX fetch to `book-detail.php?id=book_id`.
+  - The endpoint retrieves coordinate and category details.
+  - The popup modal dynamically populates the coordinate fields (Floor, Section, Shelf Number, Row Number) for the user to view.
+
+### 2. Workflow Diagram
+```text
+                     [  Start  ]
+                          │
+                          ▼
+                 [ Catalog (books.php) ]
+                          │
+                          ▼
+                /───────────────────\
+               < Apply search/filter?>────── Yes ─────► [ Filter by Category, ]
+                \───────────────────/                  [   Author, or Year   ]
+                          │                                     │
+                         No                                     ▼
+                          │                            [ Apply filter rules ]
+                          │                                     │
+                          └─────────────┬───────────────────────┘
+                                        │
+                                        ▼
+                             [ Render Book Grid ]
+                                        │
+                                        ▼
+                             [ Click Quick Preview ]
+                                        │
+                                        ▼
+                             [ Trigger AJAX Fetch ]
+                                        │
+                                        ▼
+                            [ Retrieve book details  ]
+                                        │
+                                        ▼
+                            [ Render popup modal with ]
+                            [  shelf location mapping ]
+```
+
+---
+
+## 🛠️ Admin Books & Coordinates CRUD Flow
+
+### 1. Step-by-Step Flow Logic
+- **Start**: Admin accesses the Admin Dashboard (`admin/dashboard.php`).
+- **Choice of Action**: Add a new book, edit a book, or delete a book.
+- **Add / Edit Book Flow**:
+  - Admin fills out book details, selects a category, chooses a shelf location from the pre-defined dropdown, and uploads a cover image (saved to `/uploads/`).
+  - Book registration is initiated.
+  - The book information and its coordinate mappings are saved.
+  - Changes are saved on success; otherwise, they are discarded.
+- **Delete Book Flow**:
+  - Admin clicks delete on a book.
+  - The system sends a delete request to `admin/delete-book.php`.
+  - Deleting the book automatically removes its coordinate mapping details.
+
+### 2. Workflow Diagram
+```text
+                     [  Start  ]
+                          │
+                          ▼
+               [ Admin Dashboard (.php) ]
+                          │
+                          ▼
+                /───────────────────\
+               <    Select Action    >
+                \───────────────────/
+                 /        │        \
+             Add Book  Edit Book  Delete Book
+               /          │          \
+              ▼           ▼           ▼
+        [ add-book ] [ edit-book ] [ delete-book.php ]
+              │           │           │
+              ▼           ▼           ▼
+        [ Fill fields, select  ]   [    Delete book    ]
+        [ category & location  ]      │
+              │                       ▼
+              ▼              [  Remove coordinates  ]
+        [ Choose cover image ]        │
+              │                       │
+              ▼                       │
+     /───────────────────\            │
+    <   Save changes?     >           │
+     \───────────────────/            │
+       /               \              │
+     Yes               No             │
+     /                   \            │
+    ▼                     ▼           │
+[ Save changes ]  [ Discard changes ] │
+    │                     │           │
+    └──────────┬──────────┘           │
+               │                      │
+               ▼                      ▼
+         [ Redirect back to Admin Dashboard ]
+```
+
+---
+
+## 🏷️ Admin Category Management Flow
+
+### 1. Step-by-Step Flow Logic
+- **Start**: Admin visits the Category Manager page (`admin/categories.php`).
+- **Choice of Action**: Add a category or delete a category.
+- **Add Category**:
+  - Admin enters a new category name.
+  - The system saves the new category.
+- **Delete Category**:
+  - Admin requests deletion of a category.
+  - The system checks if any books are currently assigned to this category.
+  - If assigned, deletion is blocked (showing an error) to protect catalog integrity.
+  - If not assigned, the category is deleted.
+
+### 2. Workflow Diagram
+```text
+                     [  Start  ]
+                          │
+                          ▼
+                [ categories.php ]
+                          │
+                          ▼
+                /───────────────────\
+               <    Select Action    >
+                \───────────────────/
+                 /                 \
+           Add Category      Delete Category
+              /                       \
+             ▼                         ▼
+   [ Input category name ]    /───────────────────\
+             │               < Category assigned? >──── Yes ──► [ Block & Show ]
+             ▼                \───────────────────/             [  Error Message ]
+   [  Save new category  ]             │
+             │                        No
+             │                         │
+             ▼                         ▼
+   [ Refresh Table List ] ◄─── [  Delete category  ]
+```
+
+---
+
+## 📍 Admin Location Management Flow
+
+### 1. Step-by-Step Flow Logic
+- **Start**: Admin visits the Location Manager page (`admin/locations.php`).
+- **Choice of Action**: Add a new location, edit an existing location, or delete a location.
+- **Add / Edit Location**:
+  - Admin inputs the physical coordinate parameters: Floor, Section, Shelf Number, and Row Number.
+  - The system registers the coordinates and saves the changes.
+- **Delete Location**:
+  - Admin clicks delete.
+  - The system checks if any books in the catalog are currently assigned to this specific shelf location.
+  - If books are assigned, deletion is blocked to prevent coordinate mismatches.
+  - If no books are assigned, the location coordinate combination is safely removed.
+
+### 2. Workflow Diagram
+```text
+                     [  Start  ]
+                          │
+                          ▼
+                 [  locations.php  ]
+                          │
+                          ▼
+                /───────────────────\
+               <    Select Action    >
+                \───────────────────/
+                 /        │        \
+             Add Location │       Delete Location
+               /        Edit      /
+              ▼       Location   ▼
+        [ Input Floor, ]  │   /───────────────────\
+        [ Section, Row ]  │  <  Books assigned?   >──── Yes ──► [ Block & Show ]
+              │           │   \───────────────────/             [  Error Message ]
+              ▼           ▼            │
+        [    Save Location    ]        No
+              │                        │
+              ▼                        ▼
+     [ Refresh Table List ] ◄──── [ Delete Location ]
+```

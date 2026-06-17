@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error_message = 'Please enter both email and password.';
     } else {
         try {
-            $stmt = $db->prepare("SELECT * FROM user WHERE email = ?");
+            $stmt = $db->prepare("SELECT u.*, r.role_name FROM user u JOIN role r ON r.role_id = u.role_id WHERE u.email = ?");
             $stmt->execute([$email]);
             $user = $stmt->fetch();
             
@@ -35,10 +35,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['first_name'] = $user['first_name'];
                 $_SESSION['last_name'] = $user['last_name'];
                 $_SESSION['email'] = $user['email'];
-                $_SESSION['user_role'] = $user['role'];
+                $_SESSION['user_role'] = $user['role_name'];
                 
                 // Redirect based on role
-                if ($user['role'] === 'Admin') {
+                if ($user['role_name'] === 'Admin') {
                     header('Location: admin/dashboard.php');
                 } else {
                     header('Location: books.php');
@@ -59,7 +59,7 @@ include_once 'includes/header.php';
 <div class="auth-container">
     <div class="auth-header">
         <h2>Welcome Back</h2>
-        <p>Sign in to your Athena account</p>
+        <p>Sign in to Library Management System LMS</p>
     </div>
     
     <?php if (!empty($error_message)): ?>

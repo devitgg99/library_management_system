@@ -24,22 +24,14 @@ if (isset($_GET['msg'])) {
     }
 }
 
-// Fetch stats
-try {
-    $total_books = $db->query("SELECT COUNT(*) FROM book")->fetchColumn();
-    $total_categories = $db->query("SELECT COUNT(*) FROM category")->fetchColumn();
-    $total_stock = $db->query("SELECT SUM(quantity) FROM book")->fetchColumn() ?: 0;
-    $total_users = $db->query("SELECT COUNT(*) FROM user WHERE role = 'User'")->fetchColumn();
-} catch (PDOException $e) {
-    $total_books = $total_categories = $total_stock = $total_users = 0;
-}
+
 
 // Fetch all books with category and location details
 try {
-    $stmt = $db->query("SELECT b.*, c.category_name, bl.floor, bl.section, bl.shelf_number, bl.row_number 
+    $stmt = $db->query("SELECT b.*, c.category_name, l.floor, l.section, l.shelf_number, l.row_number 
                         FROM book b 
                         JOIN category c ON b.category_id = c.category_id 
-                        LEFT JOIN book_location bl ON b.book_id = bl.book_id 
+                        LEFT JOIN location l ON b.location_id = l.location_id 
                         ORDER BY b.created_at DESC");
     $books = $stmt->fetchAll();
 } catch (PDOException $e) {
@@ -70,46 +62,9 @@ include_once '../includes/header.php';
     </div>
 <?php endif; ?>
 
-<!-- Stats Grid -->
-<div class="stats-grid">
-    <div class="stat-card">
-        <div>
-            <span class="stat-title">Unique Titles</span>
-            <div class="stat-value"><?php echo $total_books; ?></div>
-        </div>
-        <i class="fa-solid fa-book stat-icon"></i>
-    </div>
-    
-    <div class="stat-card">
-        <div>
-            <span class="stat-title">Total Volumes</span>
-            <div class="stat-value"><?php echo $total_stock; ?></div>
-        </div>
-        <i class="fa-solid fa-layer-group stat-icon"></i>
-    </div>
-    
-    <div class="stat-card">
-        <div>
-            <span class="stat-title">Categories</span>
-            <div class="stat-value"><?php echo $total_categories; ?></div>
-        </div>
-        <i class="fa-solid fa-tags stat-icon"></i>
-    </div>
-    
-    <div class="stat-card">
-        <div>
-            <span class="stat-title">Registered Users</span>
-            <div class="stat-value"><?php echo $total_users; ?></div>
-        </div>
-        <i class="fa-solid fa-users stat-icon"></i>
-    </div>
-</div>
 
-<!-- Books List Table -->
-<div style="margin-bottom: 1.5rem;">
-    <h3 style="font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem;">Library Inventory</h3>
-    <p style="color: var(--text-secondary); font-size: 0.95rem;">Full listing of catalog books, S3 URLs, and physical location mapping</p>
-</div>
+
+
 
 <div class="table-responsive">
     <table class="admin-table">
@@ -119,7 +74,6 @@ include_once '../includes/header.php';
                 <th>Title / Author</th>
                 <th>Category</th>
                 <th>Published</th>
-                <th>Qty</th>
                 <th>Location / Coordinates</th>
                 <th style="text-align: center;">Actions</th>
             </tr>
@@ -127,7 +81,7 @@ include_once '../includes/header.php';
         <tbody>
             <?php if (empty($books)): ?>
                 <tr>
-                    <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 3rem;">
+                    <td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 3rem;">
                         No books in inventory. Click "Add New Book" to begin.
                     </td>
                 </tr>
@@ -136,7 +90,7 @@ include_once '../includes/header.php';
                     <tr>
                         <td>
                             <?php if (!empty($book['book_image_url'])): ?>
-                                <img src="<?php echo htmlspecialchars($book['book_image_url']); ?>" alt="Cover" class="table-thumb" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <img src="../<?php echo htmlspecialchars($book['book_image_url']); ?>" alt="Cover" class="table-thumb" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                             <?php endif; ?>
                             <div class="table-thumb-placeholder" style="<?php echo empty($book['book_image_url']) ? 'display: flex;' : 'display: none;'; ?>">
                                 <?php echo htmlspecialchars(substr($book['title'], 0, 3)); ?>
@@ -152,11 +106,6 @@ include_once '../includes/header.php';
                             </span>
                         </td>
                         <td><?php echo htmlspecialchars($book['published_year']); ?></td>
-                        <td>
-                            <span class="qty-pill <?php echo $book['quantity'] <= 0 ? 'out-of-stock' : ''; ?>" style="font-size: 0.8rem;">
-                                <?php echo $book['quantity']; ?>
-                            </span>
-                        </td>
                         <td>
                             <?php if (!empty($book['floor'])): ?>
                                 <div style="font-size: 0.9rem; font-weight: 500;">

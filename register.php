@@ -23,7 +23,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $last_name = trim($_POST['last_name']);
     $email = trim($_POST['email']);
     $password = trim($_POST['password']);
-    $role = 'User'; // All public registrations default to standard User role
     
     if (empty($first_name) || empty($last_name) || empty($email) || empty($password)) {
         $error_message = 'All fields are required.';
@@ -43,9 +42,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Securely hash password
                 $hashed_password = password_hash($password, PASSWORD_DEFAULT);
                 
-                // Insert new user
-                $stmt = $db->prepare("INSERT INTO user (first_name, last_name, email, password, role) VALUES (?, ?, ?, ?, ?)");
-                $stmt->execute([$first_name, $last_name, $email, $hashed_password, $role]);
+                // Insert new user (role_id 2 maps to standard 'User')
+                $role_id = 2;
+                $stmt = $db->prepare("INSERT INTO user (first_name, last_name, email, password, role_id) VALUES (?, ?, ?, ?, ?)");
+                $stmt->execute([$first_name, $last_name, $email, $hashed_password, $role_id]);
                 
                 $success_message = 'Registration successful! You can now sign in.';
                 
@@ -64,7 +64,7 @@ include_once 'includes/header.php';
 <div class="auth-container">
     <div class="auth-header">
         <h2>Create Account</h2>
-        <p>Join Athena Library Management System</p>
+        <p>Join Library Management System LMS</p>
     </div>
     
     <?php if (!empty($error_message)): ?>

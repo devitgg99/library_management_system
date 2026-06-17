@@ -1,6 +1,6 @@
 <?php
 require_once '../config/db.php';
-require_once '../config/s3.php';
+require_once '../config/upload.php';
 
 if (session_status() == PHP_SESSION_NONE) {
     session_start();
@@ -23,33 +23,35 @@ try {
     $categories = [];
 }
 
+// Fetch all coordinates/locations
+try {
+    $locStmt = $db->query("SELECT * FROM location ORDER BY floor ASC, section ASC, shelf_number ASC, row_number ASC");
+    $locations = $locStmt->fetchAll();
+} catch (PDOException $e) {
+    $locations = [];
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Collect Form inputs
     $title = trim($_POST['title']);
     $author = trim($_POST['author']);
     $published_year = intval($_POST['published_year']);
-    $quantity = intval($_POST['quantity']);
     $category_id = intval($_POST['category_id']);
     $description = trim($_POST['description']);
     
-    $floor = trim($_POST['floor']);
-    $section = trim($_POST['section']);
-    $shelf_number = trim($_POST['shelf_number']);
-    $row_number = trim($_POST['row_number']);
+    $location_id = isset($_POST['location_id']) ? intval($_POST['location_id']) : 0;
     
     // Validations
-    if (empty($title) || empty($author) || empty($published_year) || empty($category_id) || empty($floor) || empty($section) || empty($shelf_number) || empty($row_number)) {
-        $error_message = 'Please fill in all required fields (Book Details and Location coordinates are mandatory).';
+    if (empty($title) || empty($author) || empty($published_year) || empty($category_id) || empty($location_id)) {
+        $error_message = 'Please fill in all required fields (Book Details and Location mapping are mandatory).';
     } else {
         $book_image_url = null;
-        $upload_storage = '';
         
         // Handle File Upload if present
         if (isset($_FILES['book_image']) && $_FILES['book_image']['error'] === UPLOAD_ERR_OK) {
             $upload_result = handle_image_upload($_FILES['book_image']);
             if ($upload_result['success']) {
                 $book_image_url = $upload_result['url'];
-                $upload_storage = $upload_result['storage']; // S3 or Local
             } else {
                 $error_message = 'Image upload failed: ' . $upload_result['error'];
             }
@@ -62,15 +64,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $db->beginTransaction();
                 
                 // 1. Insert into Book Table
-                $stmt = $db->prepare("INSERT INTO book (category_id, author, title, quantity, published_year, description, book_image_url) 
+                $stmt = $db->prepare("INSERT INTO book (category_id, location_id, author, title, published_year, description, book_image_url) 
                                       VALUES (?, ?, ?, ?, ?, ?, ?)");
-                $stmt->execute([$category_id, $author, $title, $quantity, $published_year, $description ?: null, $book_image_url]);
-                $book_id = $db->lastInsertId();
-                
-                // 2. Insert into Book_Location Table
-                $stmtLoc = $db->prepare("INSERT INTO book_location (book_id, floor, section, shelf_number, row_number) 
-                                         VALUES (?, ?, ?, ?, ?)");
-                $stmtLoc->execute([$book_id, $floor, $section, $shelf_number, $row_number]);
+                $stmt->execute([$category_id, $location_id, $author, $title, $published_year, $description ?: null, $book_image_url]);
                 
                 // Commit Transaction
                 $db->commit();
@@ -91,13 +87,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 include_once '../includes/header.php';
 ?>
 
-<div style="max-width: 800px; margin: 0 auto;">
-    <div style="margin-bottom: 2.5rem; display: flex; align-items: center; gap: 1rem;">
-        <a href="dashboard.php" class="btn btn-secondary" style="padding: 0.5rem 1rem;"><i class="fa-solid fa-arrow-left"></i> Back</a>
-        <div>
-            <h2 style="font-size: 2.2rem; font-weight: 700;">Add New Book</h2>
-            <p style="color: var(--text-secondary); margin-top: 0.25rem;">Insert book details, coordinates, and upload cover image</p>
-        </div>
+<div class="auth-container" style="max-width: 680px; margin: 3rem auto;">
+    <div class="auth-header">
+        <h2 style="font-size: 2rem; font-weight: 700;">Add New Book</h2>
+        <p>Enter the catalog info and physical shelf details</p>
     </div>
     
     <?php if (!empty($error_message)): ?>
@@ -106,13 +99,7 @@ include_once '../includes/header.php';
         </div>
     <?php endif; ?>
     
-    <form action="add-book.php" method="POST" enctype="multipart/form-data" style="background: var(--bg-dark-card); border: 1px solid var(--border-color); border-radius: 20px; padding: 2.5rem; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);">
-        
-        <!-- SECTION 1: BOOK DETAILS -->
-        <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--primary); margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
-            <i class="fa-solid fa-book-open"></i> Book Details
-        </h3>
-        
+    <form action="add-book.php" method="POST" enctype="multipart/form-data">
         <div class="form-group">
             <label class="form-label" for="title">Book Title *</label>
             <input type="text" id="title" name="title" class="form-control" placeholder="e.g. Clean Code" required value="<?php echo isset($_POST['title']) ? htmlspecialchars($_POST['title']) : ''; ?>">
@@ -137,16 +124,9 @@ include_once '../includes/header.php';
             </div>
         </div>
         
-        <div class="form-row">
-            <div class="form-group">
-                <label class="form-label" for="published_year">Published Year *</label>
-                <input type="number" id="published_year" name="published_year" class="form-control" min="1000" max="<?php echo date('Y') + 1; ?>" placeholder="e.g. 2008" required value="<?php echo isset($_POST['published_year']) ? htmlspecialchars($_POST['published_year']) : ''; ?>">
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label" for="quantity">Available Quantity (Stock) *</label>
-                <input type="number" id="quantity" name="quantity" class="form-control" min="0" placeholder="e.g. 10" required value="<?php echo isset($_POST['quantity']) ? htmlspecialchars($_POST['quantity']) : '1'; ?>">
-            </div>
+        <div class="form-group">
+            <label class="form-label" for="published_year">Published Year *</label>
+            <input type="number" id="published_year" name="published_year" class="form-control" min="1000" max="<?php echo date('Y') + 1; ?>" placeholder="e.g. 2008" required value="<?php echo isset($_POST['published_year']) ? htmlspecialchars($_POST['published_year']) : ''; ?>">
         </div>
         
         <div class="form-group">
@@ -156,40 +136,62 @@ include_once '../includes/header.php';
         
         <div class="form-group" style="margin-bottom: 2.5rem;">
             <label class="form-label" for="book_image">Book Cover Image</label>
-            <input type="file" id="book_image" name="book_image" class="form-control" accept="image/*" style="padding: 0.5rem 1rem;">
-            <small style="color: var(--text-secondary); margin-top: 0.4rem; display: block;">
-                <i class="fa-brands fa-aws" style="color: var(--primary);"></i> 
-                Uploads to AWS S3 if credentials are set, otherwise falls back to local storage.
-            </small>
+            <div style="display: flex; gap: 1.5rem; align-items: center;">
+                <div id="image-preview-container" style="display: none; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); width: 80px; height: 110px; flex-shrink: 0; background: var(--bg-dark-card);">
+                    <img id="image-preview" src="#" alt="Preview" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <div style="flex-grow: 1;">
+                    <input type="file" id="book_image" name="book_image" class="form-control" accept="image/*" style="padding: 0.5rem 1rem;" onchange="previewSelectedImage(this)">
+                    <small style="color: var(--text-secondary); margin-top: 0.4rem; display: block;">
+                        Uploads and stores cover images directly on the local web server directory.
+                    </small>
+                </div>
+            </div>
         </div>
+
+        <script>
+        function previewSelectedImage(input) {
+            const preview = document.getElementById('image-preview');
+            const container = document.getElementById('image-preview-container');
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    container.style.display = 'block';
+                }
+                reader.readAsDataURL(input.files[0]);
+            } else {
+                preview.src = '#';
+                container.style.display = 'none';
+            }
+        }
+        </script>
         
+
         <!-- SECTION 2: BOOK COORDINATES / LOCATION -->
         <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--accent); margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
-            <i class="fa-solid fa-location-dot"></i> Library Coordinates Mappings
+            <i class="fa-solid fa-location-dot"></i> Library Location Mapping
         </h3>
         
-        <div class="form-row">
-            <div class="form-group">
-                <label class="form-label" for="floor">Floor *</label>
-                <input type="text" id="floor" name="floor" class="form-control" placeholder="e.g. 1st Floor" required value="<?php echo isset($_POST['floor']) ? htmlspecialchars($_POST['floor']) : ''; ?>">
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label" for="section">Section *</label>
-                <input type="text" id="section" name="section" class="form-control" placeholder="e.g. General Science" required value="<?php echo isset($_POST['section']) ? htmlspecialchars($_POST['section']) : ''; ?>">
-            </div>
-        </div>
-        
-        <div class="form-row" style="margin-bottom: 2rem;">
-            <div class="form-group">
-                <label class="form-label" for="shelf_number">Shelf Number *</label>
-                <input type="text" id="shelf_number" name="shelf_number" class="form-control" placeholder="e.g. Shelf C" required value="<?php echo isset($_POST['shelf_number']) ? htmlspecialchars($_POST['shelf_number']) : ''; ?>">
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label" for="row_number">Row Number *</label>
-                <input type="text" id="row_number" name="row_number" class="form-control" placeholder="e.g. Row 3" required value="<?php echo isset($_POST['row_number']) ? htmlspecialchars($_POST['row_number']) : ''; ?>">
-            </div>
+        <div class="form-group" style="margin-bottom: 2rem;">
+            <label class="form-label" for="location_id">Select Location / Shelf *</label>
+            <?php if (empty($locations)): ?>
+                <div style="background: rgba(var(--accent-rgb), 0.1); border: 1px solid var(--accent); border-radius: 12px; padding: 1rem; color: var(--accent);">
+                    <i class="fa-solid fa-triangle-exclamation"></i> No locations registered. Please <a href="locations.php" style="color: var(--accent); font-weight: 700; text-decoration: underline;">create a location first</a>.
+                </div>
+            <?php else: ?>
+                <select id="location_id" name="location_id" class="form-control" required style="appearance: none; -webkit-appearance: none; background-image: url('data:image/svg+xml;utf8,<svg fill=%22%2394a3b8%22 height=%2224%22 viewBox=%220 0 24 24%22 width=%2224%22 xmlns=%22http://www.w3.org/2000/svg%22><path d=%22M7 10l5 5 5-5z%22/><path d=%22M0 0h24v24H0z%22 fill=%22none%22/></svg>'); background-repeat: no-repeat; background-position: right 10px center;">
+                    <option value="" disabled selected>-- Choose Location --</option>
+                    <?php foreach ($locations as $loc): ?>
+                        <option value="<?php echo $loc['location_id']; ?>" <?php echo (isset($_POST['location_id']) && $_POST['location_id'] == $loc['location_id']) ? 'selected' : ''; ?>>
+                            <?php echo htmlspecialchars("{$loc['floor']} ➔ {$loc['section']} ➔ {$loc['shelf_number']} ➔ {$loc['row_number']}"); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <small style="color: var(--text-secondary); margin-top: 0.4rem; display: block;">
+                    Don't see the shelf you need? <a href="locations.php" style="color: var(--primary); text-decoration: underline;">Manage Locations</a>
+                </small>
+            <?php endif; ?>
         </div>
         
         <!-- SUBMIT BUTTONS -->
