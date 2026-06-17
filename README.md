@@ -258,10 +258,10 @@ Athena uploads cover images directly to the `/uploads/` folder in the project ro
 
 ### 1. Step-by-Step Flow Logic
 - **Start**: Admin visits the Category Manager page (`admin/categories.php`).
-- **Choice of Action**: Add a category or delete a category.
-- **Add Category**:
-  - Admin enters a new category name.
-  - The system saves the new category.
+- **Choice of Action**: Add a new category, edit an existing category, or delete a category.
+- **Add / Edit Category**:
+  - Admin inputs or updates the category name.
+  - The system registers the category name and saves the changes.
 - **Delete Category**:
   - Admin requests deletion of a category.
   - The system checks if any books are currently assigned to this category.
@@ -279,18 +279,21 @@ Athena uploads cover images directly to the `/uploads/` folder in the project ro
                 /───────────────────\
                <    Select Action    >
                 \───────────────────/
-                 /                 \
-           Add Category      Delete Category
-              /                       \
-             ▼                         ▼
-   [ Input category name ]    /───────────────────\
-             │               < Category assigned? >──── Yes ──► [ Block & Show ]
-             ▼                \───────────────────/             [  Error Message ]
-   [  Save new category  ]             │
-             │                        No
-             │                         │
-             ▼                         ▼
-   [ Refresh Table List ] ◄─── [  Delete category  ]
+                 /        │        \
+         Add Category  Edit Category  Delete Category
+            /             │             \
+           ▼              ▼              ▼
+   [ Input name ]  [ Fetch current ]  /───────────────────\
+         │         [ category name ] < Category assigned? >──── Yes ──► [ Block & Show ]
+         │                │           \───────────────────/             [  Error Message ]
+         │                ▼                    │
+         │         [ Modify name ]             No
+         │                │                    │
+         ▼                ▼                    ▼
+   [       Save changes      ] ◄─── [  Delete category  ]
+         │
+         ▼
+   [ Refresh Table List ]
 ```
 
 ---
