@@ -42,8 +42,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $location_id = isset($_POST['location_id']) ? intval($_POST['location_id']) : 0;
     
     // Validations
-    if (empty($title) || empty($author) || empty($published_year) || empty($category_id) || empty($location_id)) {
-        $error_message = 'Please fill in all required fields (Book Details and Location mapping are mandatory).';
+    if (empty($title) || empty($author) || empty($published_year) || empty($category_id) || empty($location_id) || empty($description)) {
+        $error_message = 'Please fill in all required fields (Book Details, Description, and Location mapping are mandatory).';
+    } elseif (strlen($title) > 200) {
+        $error_message = 'Book title must not exceed 200 characters.';
+    } elseif (strlen($author) > 100) {
+        $error_message = 'Author name must not exceed 100 characters.';
+    } elseif (strlen($description) > 500) {
+        $error_message = 'Description must not exceed 500 characters.';
     } else {
         $book_image_url = null;
         
@@ -102,13 +108,13 @@ include_once '../includes/header.php';
     <form action="add-book.php" method="POST" enctype="multipart/form-data">
         <div class="form-group">
             <label class="form-label" for="title">Book Title *</label>
-            <input type="text" id="title" name="title" class="form-control" placeholder="e.g. Clean Code" required value="<?php echo isset($_POST['title']) ? htmlspecialchars($_POST['title']) : ''; ?>">
+            <input type="text" id="title" name="title" class="form-control" placeholder="e.g. Clean Code" required maxlength="200" value="<?php echo isset($_POST['title']) ? htmlspecialchars($_POST['title']) : ''; ?>">
         </div>
         
         <div class="form-row">
             <div class="form-group">
                 <label class="form-label" for="author">Author *</label>
-                <input type="text" id="author" name="author" class="form-control" placeholder="e.g. Robert C. Martin" required value="<?php echo isset($_POST['author']) ? htmlspecialchars($_POST['author']) : ''; ?>">
+                <input type="text" id="author" name="author" class="form-control" placeholder="e.g. Robert C. Martin" required maxlength="100" value="<?php echo isset($_POST['author']) ? htmlspecialchars($_POST['author']) : ''; ?>">
             </div>
             
             <div class="form-group">
@@ -130,8 +136,8 @@ include_once '../includes/header.php';
         </div>
         
         <div class="form-group">
-            <label class="form-label" for="description">Description / Abstract</label>
-            <textarea id="description" name="description" class="form-control" rows="4" placeholder="Brief summary of the book content..."><?php echo isset($_POST['description']) ? htmlspecialchars($_POST['description']) : ''; ?></textarea>
+            <label class="form-label" for="description">Description / Abstract *</label>
+            <textarea id="description" name="description" class="form-control" rows="4" placeholder="Brief summary of the book content (Max. 500 chars)..." required maxlength="500"><?php echo isset($_POST['description']) ? htmlspecialchars($_POST['description']) : ''; ?></textarea>
         </div>
         
         <div class="form-group" style="margin-bottom: 2.5rem;">

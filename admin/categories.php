@@ -21,6 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     
     if (empty($category_name)) {
         $error_message = 'Category name cannot be empty.';
+    } elseif (strlen($category_name) > 100) {
+        $error_message = 'Category name must not exceed 100 characters.';
     } else {
         if ($action === 'add') {
             try {
@@ -129,8 +131,8 @@ include_once '../includes/header.php';
             </h3>
             
             <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label class="form-label" for="category_name">Category Name</label>
-                <input type="text" id="category_name" name="category_name" class="form-control" placeholder="e.g. Psychology" required value="<?php echo $edit_cat ? htmlspecialchars($edit_cat['category_name']) : ''; ?>">
+                <label class="form-label" for="category_name">Category Name *</label>
+                <input type="text" id="category_name" name="category_name" class="form-control" placeholder="e.g. Psychology" required maxlength="100" value="<?php echo $edit_cat ? htmlspecialchars($edit_cat['category_name']) : ''; ?>">
             </div>
             
             <div style="display: flex; gap: 0.75rem;">

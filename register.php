@@ -26,8 +26,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     if (empty($first_name) || empty($last_name) || empty($email) || empty($password)) {
         $error_message = 'All fields are required.';
+    } elseif (strlen($first_name) > 100) {
+        $error_message = 'First name must not exceed 100 characters.';
+    } elseif (strlen($last_name) > 100) {
+        $error_message = 'Last name must not exceed 100 characters.';
+    } elseif (strlen($email) > 200) {
+        $error_message = 'Email address must not exceed 200 characters.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error_message = 'Please enter a valid email address.';
+    } elseif (strlen($password) > 255) {
+        $error_message = 'Password must not exceed 255 characters.';
     } elseif (strlen($password) < 6) {
         $error_message = 'Password must be at least 6 characters long.';
     } else {
@@ -82,22 +90,22 @@ include_once 'includes/header.php';
     <form action="register.php" method="POST">
         <div class="form-row">
             <div class="form-group">
-                <label class="form-label" for="first_name">First Name</label>
-                <input type="text" id="first_name" name="first_name" class="form-control" placeholder="John" required value="<?php echo isset($_POST['first_name']) ? htmlspecialchars($_POST['first_name']) : ''; ?>">
+                <label class="form-label" for="first_name">First Name *</label>
+                <input type="text" id="first_name" name="first_name" class="form-control" placeholder="John" required maxlength="100" value="<?php echo isset($_POST['first_name']) ? htmlspecialchars($_POST['first_name']) : ''; ?>">
             </div>
             <div class="form-group">
-                <label class="form-label" for="last_name">Last Name</label>
-                <input type="text" id="last_name" name="last_name" class="form-control" placeholder="Doe" required value="<?php echo isset($_POST['last_name']) ? htmlspecialchars($_POST['last_name']) : ''; ?>">
+                <label class="form-label" for="last_name">Last Name *</label>
+                <input type="text" id="last_name" name="last_name" class="form-control" placeholder="Doe" required maxlength="100" value="<?php echo isset($_POST['last_name']) ? htmlspecialchars($_POST['last_name']) : ''; ?>">
             </div>
         </div>
         
         <div class="form-group">
-            <label class="form-label" for="email">Email Address</label>
-            <input type="email" id="email" name="email" class="form-control" placeholder="name@domain.com" required value="<?php echo isset($_POST['email']) ? htmlspecialchars($_POST['email']) : ''; ?>">
+            <label class="form-label" for="email">Email Address *</label>
+            <input type="email" id="email" name="email" class="form-control" placeholder="name@domain.com" required maxlength="200" value="<?php echo isset($_POST['email']) ? htmlspecialchars($_POST['email']) : ''; ?>">
         </div>
         <div class="form-group">
-            <label class="form-label" for="password">Password</label>
-            <input type="password" id="password" name="password" class="form-control" placeholder="Min. 6 chars" required>
+            <label class="form-label" for="password">Password *</label>
+            <input type="password" id="password" name="password" class="form-control" placeholder="Min. 6 chars (Max. 255)" required maxlength="255">
         </div>
         
         <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">

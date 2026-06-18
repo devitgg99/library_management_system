@@ -23,6 +23,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     if (empty($email) || empty($password)) {
         $error_message = 'Please enter both email and password.';
+    } elseif (strlen($email) > 200) {
+        $error_message = 'Email address must not exceed 200 characters.';
+    } elseif (strlen($password) > 255) {
+        $error_message = 'Password must not exceed 255 characters.';
     } else {
         try {
             $stmt = $db->prepare("SELECT u.*, r.role_name FROM user u JOIN role r ON r.role_id = u.role_id WHERE u.email = ?");
@@ -70,13 +74,13 @@ include_once 'includes/header.php';
     
     <form action="login.php" method="POST">
         <div class="form-group">
-            <label class="form-label" for="email">Email Address</label>
-            <input type="email" id="email" name="email" class="form-control" placeholder="name@domain.com" required value="<?php echo isset($_POST['email']) ? htmlspecialchars($_POST['email']) : ''; ?>">
+            <label class="form-label" for="email">Email Address *</label>
+            <input type="email" id="email" name="email" class="form-control" placeholder="name@domain.com" required maxlength="200" value="<?php echo isset($_POST['email']) ? htmlspecialchars($_POST['email']) : ''; ?>">
         </div>
         
         <div class="form-group">
-            <label class="form-label" for="password">Password</label>
-            <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+            <label class="form-label" for="password">Password *</label>
+            <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required maxlength="255">
         </div>
         
         <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">

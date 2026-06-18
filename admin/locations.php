@@ -24,6 +24,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     
     if (empty($floor) || empty($section) || empty($shelf_number) || empty($row_number)) {
         $error_message = 'All location fields are required.';
+    } elseif (strlen($floor) > 20) {
+        $error_message = 'Floor name must not exceed 20 characters.';
+    } elseif (strlen($section) > 50) {
+        $error_message = 'Section name must not exceed 50 characters.';
+    } elseif (strlen($shelf_number) > 20) {
+        $error_message = 'Shelf number must not exceed 20 characters.';
+    } elseif (strlen($row_number) > 20) {
+        $error_message = 'Row number must not exceed 20 characters.';
     } else {
         if ($action === 'add') {
             try {
@@ -133,22 +141,22 @@ include_once '../includes/header.php';
             
             <div class="form-group" style="margin-bottom: 1rem;">
                 <label class="form-label" for="floor">Floor *</label>
-                <input type="text" id="floor" name="floor" class="form-control" placeholder="e.g. 1st Floor" required value="<?php echo $edit_loc ? htmlspecialchars($edit_loc['floor']) : ''; ?>">
+                <input type="text" id="floor" name="floor" class="form-control" placeholder="e.g. 1st Floor" required maxlength="20" value="<?php echo $edit_loc ? htmlspecialchars($edit_loc['floor']) : ''; ?>">
             </div>
             
             <div class="form-group" style="margin-bottom: 1rem;">
                 <label class="form-label" for="section">Section *</label>
-                <input type="text" id="section" name="section" class="form-control" placeholder="e.g. Technology" required value="<?php echo $edit_loc ? htmlspecialchars($edit_loc['section']) : ''; ?>">
+                <input type="text" id="section" name="section" class="form-control" placeholder="e.g. Technology" required maxlength="50" value="<?php echo $edit_loc ? htmlspecialchars($edit_loc['section']) : ''; ?>">
             </div>
             
             <div class="form-group" style="margin-bottom: 1rem;">
                 <label class="form-label" for="shelf_number">Shelf Number *</label>
-                <input type="text" id="shelf_number" name="shelf_number" class="form-control" placeholder="e.g. Shelf B4" required value="<?php echo $edit_loc ? htmlspecialchars($edit_loc['shelf_number']) : ''; ?>">
+                <input type="text" id="shelf_number" name="shelf_number" class="form-control" placeholder="e.g. Shelf B4" required maxlength="20" value="<?php echo $edit_loc ? htmlspecialchars($edit_loc['shelf_number']) : ''; ?>">
             </div>
             
             <div class="form-group" style="margin-bottom: 1.5rem;">
                 <label class="form-label" for="row_number">Row Number *</label>
-                <input type="text" id="row_number" name="row_number" class="form-control" placeholder="e.g. Row 2" required value="<?php echo $edit_loc ? htmlspecialchars($edit_loc['row_number']) : ''; ?>">
+                <input type="text" id="row_number" name="row_number" class="form-control" placeholder="e.g. Row 2" required maxlength="20" value="<?php echo $edit_loc ? htmlspecialchars($edit_loc['row_number']) : ''; ?>">
             </div>
             
             <div style="display: flex; gap: 0.75rem;">

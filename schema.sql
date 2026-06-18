@@ -13,10 +13,10 @@ CREATE TABLE IF NOT EXISTS `category` (
 -- 2. Location Table
 CREATE TABLE IF NOT EXISTS `location` (
   `location_id` INT AUTO_INCREMENT PRIMARY KEY,
-  `floor` VARCHAR(50) NOT NULL,
+  `floor` VARCHAR(20) NOT NULL,
   `section` VARCHAR(50) NOT NULL,
-  `shelf_number` VARCHAR(50) NOT NULL,
-  `row_number` VARCHAR(50) NOT NULL,
+  `shelf_number` VARCHAR(20) NOT NULL,
+  `row_number` VARCHAR(20) NOT NULL,
   UNIQUE KEY `unique_loc` (`floor`, `section`, `shelf_number`, `row_number`)
 ) ENGINE=InnoDB;
 
@@ -25,10 +25,10 @@ CREATE TABLE IF NOT EXISTS `book` (
   `book_id` INT AUTO_INCREMENT PRIMARY KEY,
   `category_id` INT NOT NULL,
   `location_id` INT DEFAULT NULL,
-  `author` VARCHAR(255) NOT NULL,
-  `title` VARCHAR(255) NOT NULL,
+  `author` VARCHAR(100) NOT NULL,
+  `title` VARCHAR(200) NOT NULL,
   `published_year` INT NOT NULL,
-  `description` TEXT,
+  `description` VARCHAR(500) NOT NULL,
   `book_image_url` VARCHAR(2083) DEFAULT NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (`category_id`) REFERENCES `category`(`category_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS `user` (
   `user_id` INT AUTO_INCREMENT PRIMARY KEY,
   `first_name` VARCHAR(100) NOT NULL,
   `last_name` VARCHAR(100) NOT NULL,
-  `email` VARCHAR(150) NOT NULL UNIQUE,
+  `email` VARCHAR(200) NOT NULL UNIQUE,
   `password` VARCHAR(255) NOT NULL,
   `role_id` INT NOT NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

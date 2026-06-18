@@ -19,7 +19,7 @@ try {
     $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 
-    // Auto-migrate: Check if tables need to be rebuilt (e.g. location relation, quantity column removal, role_id presence)
+    // Auto-migrate: Check if tables need to be rebuilt (e.g. location relation, quantity column removal, role_id presence, column limits)
     try {
         $tableExists = $db->query("SHOW TABLES LIKE 'user'")->fetch();
         $roleTableExists = $db->query("SHOW TABLES LIKE 'role'")->fetch();
@@ -30,8 +30,21 @@ try {
             $hasLocationId = $db->query("SHOW COLUMNS FROM `book` LIKE 'location_id'")->fetch();
         }
         
+        $needsRebuild = false;
+        if ($tableExists && $bookTableExists && $locationTableExists) {
+            // Check character limits of updated fields to trigger rebuild if needed
+            $emailLimit = $db->query("SELECT CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user' AND COLUMN_NAME = 'email'")->fetchColumn();
+            $authorLimit = $db->query("SELECT CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'book' AND COLUMN_NAME = 'author'")->fetchColumn();
+            $floorLimit = $db->query("SELECT CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'location' AND COLUMN_NAME = 'floor'")->fetchColumn();
+            $descType = $db->query("SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'book' AND COLUMN_NAME = 'description'")->fetchColumn();
+
+            if ($emailLimit != 200 || $authorLimit != 100 || $floorLimit != 20 || strtolower($descType) !== 'varchar') {
+                $needsRebuild = true;
+            }
+        }
+
         if ($tableExists) {
-            if (!$locationTableExists || !$hasLocationId || !$roleTableExists) {
+            if (!$locationTableExists || !$hasLocationId || !$roleTableExists || $needsRebuild) {
                 // Drop old tables so they can be rebuilt cleanly with new structures
                 $db->exec("SET FOREIGN_KEY_CHECKS = 0;");
                 $db->exec("DROP TABLE IF EXISTS `book_location`, `location`, `book`, `category`, `user`, `role`;");
@@ -61,10 +74,10 @@ function create_tables_if_not_exist($db)
     // 2. Location Table
     $db->exec("CREATE TABLE IF NOT EXISTS `location` (
         `location_id` INT AUTO_INCREMENT PRIMARY KEY,
-        `floor` VARCHAR(50) NOT NULL,
+        `floor` VARCHAR(20) NOT NULL,
         `section` VARCHAR(50) NOT NULL,
-        `shelf_number` VARCHAR(50) NOT NULL,
-        `row_number` VARCHAR(50) NOT NULL,
+        `shelf_number` VARCHAR(20) NOT NULL,
+        `row_number` VARCHAR(20) NOT NULL,
         UNIQUE KEY `unique_loc` (`floor`, `section`, `shelf_number`, `row_number`)
     ) ENGINE=InnoDB;");
 
@@ -73,10 +86,10 @@ function create_tables_if_not_exist($db)
         `book_id` INT AUTO_INCREMENT PRIMARY KEY,
         `category_id` INT NOT NULL,
         `location_id` INT DEFAULT NULL,
-        `author` VARCHAR(255) NOT NULL,
-        `title` VARCHAR(255) NOT NULL,
+        `author` VARCHAR(100) NOT NULL,
+        `title` VARCHAR(200) NOT NULL,
         `published_year` INT NOT NULL,
-        `description` TEXT,
+        `description` VARCHAR(500) NOT NULL,
         `book_image_url` VARCHAR(2083) DEFAULT NULL,
         `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (`category_id`) REFERENCES `category`(`category_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -94,7 +107,7 @@ function create_tables_if_not_exist($db)
         `user_id` INT AUTO_INCREMENT PRIMARY KEY,
         `first_name` VARCHAR(100) NOT NULL,
         `last_name` VARCHAR(100) NOT NULL,
-        `email` VARCHAR(150) NOT NULL UNIQUE,
+        `email` VARCHAR(200) NOT NULL UNIQUE,
         `password` VARCHAR(255) NOT NULL,
         `role_id` INT NOT NULL,
         `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
